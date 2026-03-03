@@ -127,8 +127,9 @@ export default function ChatWindow({
     handleFlowInfo(hostUrl, flowId, api_key)
       .then((data) => {
         setFlowName(data.name);
-        const chatInput = data.data.nodes?.filter((node: any) => node.id.includes("ChatInput"));
-        setchatInputId(chatInput && chatInput[0].id);
+        if(data.chat_input_ids && data.chat_input_ids.length > 0){
+          setchatInputId(data.chat_input_ids[0]);
+        }
         setErrorConnectionToFlow(false);
       }).catch((err) => {
         console.log(err);

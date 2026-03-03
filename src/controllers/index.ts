@@ -6,7 +6,7 @@ export async function handleFlowInfo(baseUrl: string, flowId: string, api_key?:s
     if( api_key){
         headers["x-api-key"]=api_key;
     } 
-    let response = await axios.get(`${baseUrl}/api/v1/flows/${flowId}`, {headers});
+    let response = await axios.get(`${baseUrl}/api/v1/flows/public/${flowId}`, {headers});
     return response.data;
 }
 
