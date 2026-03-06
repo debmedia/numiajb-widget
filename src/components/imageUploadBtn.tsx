@@ -1,5 +1,6 @@
 import React from "react";
 import { Image } from 'lucide-react';
+import { IMG_ACTION_BUTTON_MESSAGE, IMG_ERROR_SERVICE_MESSAGE } from "../constants";
 
 export default function ImageUploadBtn (
     { 
@@ -36,6 +37,7 @@ export default function ImageUploadBtn (
                 ref={fileInputRef}
                 style={{ display: "none" }}
                 onChange={onChange}
+                accept=".png,.jpg,.jpeg"
             />
             <div className={"tooltip-wrapper"}>
                 <button
@@ -48,7 +50,7 @@ export default function ImageUploadBtn (
                     <Image />
                 </button>
                 <span className={ "tooltip-text" + ((uploadError ) ? " error-visible tooltip-error" : "") }>
-                    {uploadError ? uploadError : disabled ?  "Servicio de imágenes no disponible" : "Adjuntar imagen (png, jpg, jpeg)"}
+                    {uploadError ? uploadError : disabled ?  IMG_ERROR_SERVICE_MESSAGE : IMG_ACTION_BUTTON_MESSAGE}
                 </span>
             </div>
         </div>

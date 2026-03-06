@@ -4,3 +4,7 @@ export const supImgFiles = ["png", "jpg", "jpeg", "gif", "bmp", "webp", "image"]
 export const ALLOWED_IMAGE_INPUT_EXTENSIONS = ["png", "jpg", "jpeg"];
 export const ALLOWED_IMAGE_MIME_TYPES = ["image/png", "image/jpg", "image/jpeg"];
 export const FILE_LIMIT =  1 * 1024 * 1024;
+export const IMG_ERROR_FORMAT_MESSAGE = "Formato no soportado. Solo imágenes .jpg/.jpeg/.png";
+export const IMG_ERROR_SIZE_MESSAGE = "La imagen excede el tamaño permitido (1MB)";
+export const IMG_ERROR_SERVICE_MESSAGE = "Servicio de imágenes no disponible";
+export const IMG_ACTION_BUTTON_MESSAGE = "Adjuntar imagen (png, jpg, jpeg)"
