@@ -10,7 +10,7 @@ import FilePreview from "./filePreview";
 import { ModalImg } from "./modalImg";
 import DOMPurify from 'dompurify';
 import { setSessionInLocalStorage } from "../utils/handle-local-storage";
-import { ALLOWED_IMAGE_INPUT_EXTENSIONS, ALLOWED_IMAGE_MIME_TYPES, FILE_LIMIT } from "../constants";
+import { ALLOWED_IMAGE_INPUT_EXTENSIONS, ALLOWED_IMAGE_MIME_TYPES, FILE_LIMIT, IMG_ERROR_FORMAT_MESSAGE, IMG_ERROR_SIZE_MESSAGE } from "../constants";
 import { getAnimationOrigin, getChatPosition, parseDimensions } from "../utils/chat-position";
 import VonageClient from "@vonage/client-sdk";
 import { connectSocket,  sendMessageBySocket } from "../utils/handle-socket";
@@ -225,6 +225,25 @@ export default function ChatWindow({
     }
   }
 
+  const canLoadImage = (file: File): Promise<boolean> => {
+    return new Promise((resolve) => {
+      const img = new Image();
+      const url = URL.createObjectURL(file);
+
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        resolve(true);
+      };
+
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        resolve(false);
+      };
+
+      img.src = url;
+    });
+  }
+
   //  Upload file and update UI state accordingly
   const handleSaveFile = async (file: File, fileId?: string | undefined) => {
     const id = crypto.randomUUID();
@@ -232,13 +251,21 @@ export default function ChatWindow({
       const type = file.type.split("/")[0];
       const fileExtension = file.name.split(".").pop()?.toLowerCase();
       const mimeType = file.type;
-
+      const validImg = await canLoadImage(file);
+      if (!validImg) {
+        setUploadError(IMG_ERROR_FORMAT_MESSAGE);
+        setTimeout(() => {
+          setUploadError(false);
+        }, 3000);
+        return;
+      }
       if (
+        !validImg ||
         !fileExtension ||
         !ALLOWED_IMAGE_INPUT_EXTENSIONS.includes(fileExtension) ||
         !ALLOWED_IMAGE_MIME_TYPES.includes(mimeType)
       ) {
-        setUploadError("Formato no soportado. Solo imágenes .jpg/.jpeg/.png");
+        setUploadError(IMG_ERROR_FORMAT_MESSAGE);
         setTimeout(() => {
           setUploadError(false);
         }, 3000);
@@ -246,7 +273,7 @@ export default function ChatWindow({
       }
       const maxSize = FILE_LIMIT; // 1 MB
       if (file.size > maxSize) {
-        setUploadError("Archivo demasiado grande (máx 1MB)");
+        setUploadError(IMG_ERROR_SIZE_MESSAGE);
         setTimeout(() => {
           setUploadError(false);
         }, 3000);
