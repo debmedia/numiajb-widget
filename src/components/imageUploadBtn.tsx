@@ -10,7 +10,7 @@ export default function ImageUploadBtn (
         allow_to_send_imgs,
         disabled
     } : {
-        handleImagenChange: (event: React.ChangeEvent<HTMLInputElement>) => void,
+        handleImagenChange: (event: React.ChangeEvent<HTMLInputElement>) => void | Promise<void>,
         attach_img_button_style? : React.CSSProperties;
         uploadError: boolean | string;
         allow_to_send_imgs: boolean;
@@ -18,6 +18,8 @@ export default function ImageUploadBtn (
     }
 )  {
     const fileInputRef = React.useRef<HTMLInputElement | null>(null);
+    if (!allow_to_send_imgs) return null;
+
     const handleButtonClick = () => {
         fileInputRef.current?.click();
     };
@@ -30,7 +32,6 @@ export default function ImageUploadBtn (
     }
     
     return (
-        allow_to_send_imgs && 
         <div>
             <input
                 type="file"
@@ -38,6 +39,7 @@ export default function ImageUploadBtn (
                 style={{ display: "none" }}
                 onChange={onChange}
                 accept=".png,.jpg,.jpeg"
+                multiple
             />
             <div className={"tooltip-wrapper"}>
                 <button

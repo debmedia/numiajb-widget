@@ -10,7 +10,17 @@ import FilePreview from "./filePreview";
 import { ModalImg } from "./modalImg";
 import DOMPurify from 'dompurify';
 import { setSessionInLocalStorage } from "../utils/handle-local-storage";
-import { ALLOWED_IMAGE_INPUT_EXTENSIONS, ALLOWED_IMAGE_MIME_TYPES, FILE_LIMIT, IMG_ERROR_FORMAT_MESSAGE, IMG_ERROR_SIZE_MESSAGE } from "../constants";
+import {
+  ALLOWED_IMAGE_INPUT_EXTENSIONS,
+  ALLOWED_IMAGE_MIME_TYPES,
+  FILE_LIMIT,
+  IMG_ERROR_COUNT_MESSAGE,
+  IMG_ERROR_FORMAT_MESSAGE,
+  IMG_ERROR_SIZE_MESSAGE,
+  IMG_ERROR_TOTAL_SIZE_MESSAGE,
+  MAX_FILES,
+  TOTAL_FILES_LIMIT,
+} from "../constants";
 import { getAnimationOrigin, getChatPosition, parseDimensions } from "../utils/chat-position";
 import VonageClient from "@vonage/client-sdk";
 import { connectSocket,  sendMessageBySocket } from "../utils/handle-socket";
@@ -87,6 +97,11 @@ export default function ChatWindow({
   const [ sendingWebhookMessage, setSendingWebhookMessage ] = useState<boolean>(false);
   const [ isWaitingForResponse, setIsWaitingForResponse ] = useState<boolean>(false);
   const [ allowToSendImgs, setAllowToSendImgs ] = useState<boolean>(allow_to_send_imgs);
+
+  const showUploadError = (message: string) => {
+    setUploadError(message);
+    setTimeout(() => setUploadError(false), 3000);
+  };
 
   useEffect(() => {
     if(isWebSocket && !clientInstance) {
@@ -214,15 +229,25 @@ export default function ChatWindow({
   }
 
   // Handle file selection
-  const handleFileChange = (
+  const handleFileChange = async (
     event: React.ChangeEvent<HTMLInputElement>,
   ) => {
-    const files = event.target.files;
-    if(files && files.length > 0) {
-      const file = files[0];
-      
-      handleSaveFile(file);
+    const selectedFiles = Array.from(event.target.files ?? []);
+    if(selectedFiles.length === 0) return;
+
+    if(files.length + selectedFiles.length > MAX_FILES) {
+      showUploadError(IMG_ERROR_COUNT_MESSAGE);
+      return;
     }
+
+    const currentSize = files.reduce((total, item) => total + item.file.size, 0);
+    const selectedSize = selectedFiles.reduce((total, item) => total + item.size, 0);
+    if(currentSize + selectedSize > TOTAL_FILES_LIMIT) {
+      showUploadError(IMG_ERROR_TOTAL_SIZE_MESSAGE);
+      return;
+    }
+
+    await Promise.all(selectedFiles.map(selectedFile => handleSaveFile(selectedFile)));
   }
 
   const canLoadImage = (file: File): Promise<boolean> => {
@@ -253,10 +278,7 @@ export default function ChatWindow({
       const mimeType = file.type;
       const validImg = await canLoadImage(file);
       if (!validImg) {
-        setUploadError(IMG_ERROR_FORMAT_MESSAGE);
-        setTimeout(() => {
-          setUploadError(false);
-        }, 3000);
+        showUploadError(IMG_ERROR_FORMAT_MESSAGE);
         return;
       }
       if (
@@ -265,24 +287,18 @@ export default function ChatWindow({
         !ALLOWED_IMAGE_INPUT_EXTENSIONS.includes(fileExtension) ||
         !ALLOWED_IMAGE_MIME_TYPES.includes(mimeType)
       ) {
-        setUploadError(IMG_ERROR_FORMAT_MESSAGE);
-        setTimeout(() => {
-          setUploadError(false);
-        }, 3000);
+        showUploadError(IMG_ERROR_FORMAT_MESSAGE);
         return;
       }
-      const maxSize = FILE_LIMIT; // 1 MB
-      if (file.size > maxSize) {
-        setUploadError(IMG_ERROR_SIZE_MESSAGE);
-        setTimeout(() => {
-          setUploadError(false);
-        }, 3000);
+      if (file.size > FILE_LIMIT) {
+        showUploadError(IMG_ERROR_SIZE_MESSAGE);
         return;
       }
       setImages(prev => {
         if(fileId) {
-            const newPrev = [...prev];
             const idx = prev.findIndex(img => img.id === fileId);
+            if(idx === -1) return prev;
+            const newPrev = [...prev];
             newPrev[idx].loading = true;
             newPrev[idx].error = false;
             return newPrev
@@ -293,17 +309,19 @@ export default function ChatWindow({
       })
       const { file_path } = await saveImage(file, hostUrl, flowId, api_key);
       setImages(prev => {
-        const newPrev = [...prev];
         const idx = prev.findIndex(img => img.id === (fileId ?? id));
+        if(idx === -1) return prev;
+        const newPrev = [...prev];
         newPrev[idx].file_path = file_path;
         newPrev[idx].loading = false;     
         return newPrev
       })
     } catch(err) {
         setImages(prev => {
-        const newPrev = [...prev];
         const searchId = fileId ?? id;
         const idx = prev.findIndex(img => img.id === searchId);
+        if(idx === -1) return prev;
+        const newPrev = [...prev];
         newPrev[idx].loading = false;  
         newPrev[idx].error = true;
         return newPrev
@@ -399,6 +417,7 @@ export default function ChatWindow({
             <div style={files_preview_container_style} className="cl-files-container">
               {files.map((file) => (
                 <FilePreview
+                  key={file.id}
                   error={file.error}
                   file={file.file}
                   loading={file.loading}

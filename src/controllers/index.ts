@@ -37,19 +37,16 @@ export async function sendMessage(baseUrl: string, flowId: string, message: stri
     let data:any;
     data = {input_type, output_type}
     
-    const allFiles = files?.filter(file => !file.error);
-    if(allFiles && allFiles.length > 0 && chatInputID) {
-        data["tweaks"] =  {
-                ...(tweaks || {}),
-                [chatInputID] : {
-                files: allFiles[0]?.file_path,
-                input_value: message,
-            }
-        }
-    } else if(chatInputID) {
+    const filePaths = files
+        ?.filter(file => !file.error && !file.loading && file.file_path)
+        .map(file => file.file_path as string) ?? [];
+    if(chatInputID) {
+        const chatInputTweaks = (tweaks as Record<string, Record<string, unknown>> | undefined)?.[chatInputID] ?? {};
         data["tweaks"] = {
             ...(tweaks || {}),
             [chatInputID] : {
+                ...chatInputTweaks,
+                ...(filePaths.length > 0 ? { files: filePaths } : {}),
                 input_value: message,
             }
         }
@@ -123,4 +120,3 @@ export async function getVonageInfo(baseUrl: string, sessionId:React.RefObject<s
     
     return axios.get(`${baseUrl}/api/v1/redis/${sessionId.current}`, {headers});
 }
-
